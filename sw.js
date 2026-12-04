@@ -8,5 +8,5 @@ self.addEventListener('fetch', function(e){
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   var req = e.request.mode === 'navigate' ? fetch(e.request) : fetch(e.request.url, { cache: 'no-cache' });
   e.respondWith(req.then(function(r){ var cp = r.clone(); caches.open(CACHE).then(function(c){ c.put(e.request, cp); }); return r; })
-    .catch(function(){ return caches.match(e.request); }));
+    .catch(function(){ return caches.match(e.request, { ignoreSearch: true }); }));
 });
