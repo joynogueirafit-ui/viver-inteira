@@ -191,7 +191,7 @@ footer a{color:var(--azul)}
 
 <section class="azul" id="oferta">
   <div class="w of">
-    <div class="k" id="ofK">Pré-venda · 07 a 17/12</div>
+    <div class="k" id="ofK">Pré-venda · só até 17/12</div>
     <div class="de" id="ofDe">de R$ 89,90</div>
     <div class="preco" id="ofPreco"><small>R$</small> 79,90</div>
     <div class="it" id="ofSub">acesso completo por 1 ano, pagamento único · ou parcelado no cartão</div>
@@ -236,7 +236,7 @@ var FOTO           = '';   // ex.: 'venda/joy.jpg' quando tiver a foto
 // =================================
 (function(){
   var hoje = new Date(); var d = hoje.getFullYear()*10000 + (hoje.getMonth()+1)*100 + hoje.getDate();
-  var fase = d < 20261207 ? 'breve' : (d <= 20261217 ? 'pre' : 'normal');
+  var fase = d < 20261204 ? 'breve' : (d <= 20261217 ? 'pre' : 'normal');
   var $ = function(id){ return document.getElementById(id); };
   var link;
   if (fase === 'normal') {
