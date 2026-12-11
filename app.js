@@ -3,7 +3,6 @@
   var WD = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
   var WD1 = ['D','S','T','Q','Q','S','S'];
   var MES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
-  var CATS = ['Mercado','Casa e contas','Filhos','Saúde','Lazer','Outros'];
   var MOODS = ['😔','😐','🙂','😊','🥰'];
   var LIT_URL = 'https://liturgia.cancaonova.com/pb/';
 
@@ -16,7 +15,6 @@
   function addDays(d, n){ var x = new Date(d); x.setDate(x.getDate()+n); return x; }
   function today(){ var t = new Date(); t.setHours(0,0,0,0); return t; }
   function diffDays(a, b){ return Math.round((b - a) / 864e5); }
-  function brl(v){ return 'R$ ' + (Math.round((+v||0)*100)/100).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2}); }
   function num(v){ v = String(v||'').replace(/[^\d,.-]/g,''); if (v.indexOf(',') >= 0) v = v.replace(/\./g,'').replace(',', '.'); return parseFloat(v) || 0; }
   function uid(){ return Math.random().toString(36).slice(2, 9); }
   function clone(o){ return JSON.parse(JSON.stringify(o)); }
@@ -45,7 +43,6 @@
     return {v:1, nome:'', tom:'', onboard:false, itens:[], semDeus:clone(C.semanaDeus), aguaMeta:8,
       dias:{}, semanas:{}, intencoes:[], treinos:clone(C.treinos), pesos:[],
       casa:{limpeza:clone(C.limpeza), familia:[], cardapio:{}, compras:[], datas:[]},
-      fin:{meses:{}, orc:{'Mercado':1400,'Casa e contas':2200,'Lazer':400}, metas:[]},
       desafios:{}, metas:{}};
   }
   var st = blank(), user = null, timer = null;
@@ -56,7 +53,6 @@
   function semKey(d){ return iso(addDays(d || T, -(d || T).getDay())); }
   function sem(){ var k = semKey(); return st.semanas[k] = st.semanas[k] || {f:{}}; }
   function mesKey(){ return T.getFullYear() + '-' + pad(T.getMonth()+1); }
-  function mes(){ var k = mesKey(); return st.fin.meses[k] = st.fin.meses[k] || {entradas:[], gastos:[], contas:[]}; }
   function itensDoDia(d){ var w = (d || T).getDay(); return st.itens.filter(function(i){ return i.dias.indexOf(w) >= 0; }); }
 
   // ---------- salvar ----------
@@ -211,29 +207,6 @@
       + b('instalar','📲','Instalar','Na tela de início')+'</div>';
   };
 
-  R.financas = function(){
-    var m = mes(), ent = m.entradas.reduce(function(a,x){return a+x.v;},0), gas = m.gastos.reduce(function(a,x){return a+x.v;},0);
-    var contasPagas = m.contas.filter(function(c){return c.pago;}).reduce(function(a,c){return a+c.v;},0);
-    var saiu = gas + contasPagas, por = {};
-    m.gastos.forEach(function(g){ por[g.c] = (por[g.c]||0) + g.v; });
-    var cats = CATS.filter(function(c){ return por[c] || st.fin.orc[c]; });
-    return head('Finanças · '+MES[T.getMonth()], 'Meu dinheiro', '💰')
-      + '<section class="card money"><span style="font-size:12px;font-weight:700;opacity:.85">Sobra do mês</span><div class="big">'+brl(ent - saiu)+'</div><div class="row"><span>Entrou '+brl(ent)+'</span><span>Saiu '+brl(saiu)+'</span></div></section>'
-      + '<div class="row"><button class="btn ghost" data-a="addMov" data-v="entradas">+ Entrada</button><button class="btn ghost" data-a="addMov" data-v="gastos">+ Gasto</button></div>'
-      + '<section class="card"><h2>Gastos por área</h2>'
-      + (cats.length ? cats.map(function(c){ var v = por[c]||0, o = st.fin.orc[c]||0; return '<div class="row" style="justify-content:space-between;font-size:13px;font-weight:700"><span>'+c+'</span><span class="hint">'+brl(v)+(o?' / '+brl(o):'')+'</span></div>'+(o?bar(v,o):''); }).join('') : '<p class="hint">Registre os gastos e veja para onde vai o dinheiro.</p>')
-      + '<button class="link" data-a="editOrc">✏️ Definir limites por área</button></section>'
-      + '<section class="card"><h2>Contas a pagar</h2>'
-      + (m.contas.length ? m.contas.map(function(c){ return '<div class="li"><span>'+esc(c.n)+(c.venc?'<br><small class="hint">vence dia '+c.venc+'</small>':'')+'</span><span class="row"><b>'+brl(c.v)+'</b>'+(c.pago?'<button class="paid link" data-a="pagar" data-id="'+c.id+'">PAGO ✓</button>':'<button class="btn sm" data-a="pagar" data-id="'+c.id+'">Paguei</button>')+'<button class="x" data-a="delConta" data-id="'+c.id+'" aria-label="Remover">×</button></span></div>'; }).join('') : '<p class="hint">Luz, água, escola, dízimo… nada esquecido.</p>')
-      + '<button class="link" data-a="addConta">+ Adicionar conta</button></section>'
-      + '<section class="card"><h2>Últimos lançamentos</h2>'
-      + (m.entradas.length + m.gastos.length ? m.entradas.map(function(x){return [x,'+'];}).concat(m.gastos.map(function(x){return [x,'-'];})).slice(-8).reverse().map(function(p){ return '<div class="li"><span>'+esc(p[0].n)+(p[0].c?' <small class="hint">· '+p[0].c+'</small>':'')+'</span><b>'+p[1]+' '+brl(p[0].v)+'</b></div>'; }).join('') : '<p class="hint">Nenhum lançamento este mês.</p>')
-      + '</section>'
-      + '<section class="card"><h2>Metas de economia</h2>'
-      + st.fin.metas.map(function(g){ return '<div class="row" style="justify-content:space-between;font-size:13.5px;font-weight:700"><span>'+esc(g.n)+'</span><span class="hint">'+Math.round(g.a/g.alvo*100)+'%</span></div>'+bar(g.a,g.alvo)+'<div class="row" style="justify-content:space-between"><span class="hint">'+brl(g.a)+' de '+brl(g.alvo)+'</span><button class="link" data-a="guardar" data-id="'+g.id+'">+ guardar</button></div>'; }).join('')
-      + '<button class="link" data-a="addMeta">+ Nova meta</button></section>';
-  };
-
   function desafioInfo(x){
     var s = st.desafios[x.id] || {}, ini = x.tipo === 'data' ? parse(x.inicio) : (s.inicio ? parse(s.inicio) : null);
     var idx = ini ? diffDays(ini, T) : -1;
@@ -378,7 +351,7 @@
     if (demo) html = '<div class="demo">Versão de teste · as marcações ficam só neste aparelho</div>' + html;
     var sy = window.scrollY, same = render.last === t + view.ob + view.casaTab + view.desafio + view.novena + view.novenaDia;
     $('main').innerHTML = pele(html);
-    $('main').classList.toggle('grade', st.onboard && ['hoje','fe','corpo','casa','financas'].indexOf(t) >= 0);
+    $('main').classList.toggle('grade', st.onboard && ['hoje','fe','corpo','casa'].indexOf(t) >= 0);
     if (!render.tab) render.tab = $('tabbar').innerHTML; $('tabbar').innerHTML = pele(render.tab);
     $('tabbar').hidden = !st.onboard;
     document.querySelectorAll('#tabbar a').forEach(function(a){
@@ -430,8 +403,6 @@
     delCompra: function(el){ st.casa.compras = st.casa.compras.filter(function(c){ return c.id !== el.dataset.id; }); },
     limparCompras: function(){ st.casa.compras = st.casa.compras.filter(function(c){ return !c.ok; }); },
     delData: function(el){ st.casa.datas = st.casa.datas.filter(function(c){ return c.id !== el.dataset.id; }); },
-    pagar: function(el){ mes().contas.forEach(function(c){ if (c.id === el.dataset.id) c.pago = !c.pago; }); },
-    delConta: function(el){ var m = mes(); m.contas = m.contas.filter(function(c){ return c.id !== el.dataset.id; }); },
     evAbrir: function(){ view.evAberto = !view.evAberto; },
     abrirNovena: function(el){ view.novena = el.dataset.id; view.novenaDia = 0; if (location.hash !== '#novenas') { location.hash = 'novenas'; } },
     fecharNovena: function(){ view.novena = null; },
@@ -457,7 +428,7 @@
     obFim: function(){ st.onboard = true; go('hoje'); },
     sair: function(){ if (sb) sb.auth.signOut().then(function(){ location.reload(); }); },
     apagar: function(){
-      sheet('<h2>Apagar tudo?</h2><p class="hint">Isso apaga todas as suas marcações, anotações e finanças. Não dá para desfazer.</p>', function(){
+      sheet('<h2>Apagar tudo?</h2><p class="hint">Isso apaga todas as suas marcações e anotações. Não dá para desfazer.</p>', function(){
         var k = key(); st = blank(); try { localStorage.removeItem(k); } catch(e){} view.ob = 1; toast('Dados apagados');
       });
       $('sheet').querySelector('[data-s="ok"]').textContent = 'Apagar';
@@ -496,36 +467,6 @@
       sheet('<h2>Limpeza de '+WD[w].toLowerCase()+'</h2><p class="hint">Uma tarefa por linha.</p><textarea id="lim" style="min-height:140px" aria-label="Tarefas">'+esc((st.casa.limpeza[w]||[]).join('\n'))+'</textarea>', function(s){
         st.casa.limpeza[w] = s.querySelector('#lim').value.split('\n').map(function(l){ return l.trim(); }).filter(Boolean);
       });
-    },
-    addMov: function(el){
-      var tipo = el.dataset.v, g = tipo === 'gastos';
-      sheet('<h2>'+(g?'Novo gasto':'Nova entrada')+'</h2><input type="text" id="mN" placeholder="'+(g?'Ex.: Mercado da semana':'Ex.: Salário')+'" aria-label="Descrição"><input type="text" inputmode="decimal" id="mV" placeholder="Valor em R$" aria-label="Valor">'
-        + (g ? '<select id="mC" aria-label="Área">'+CATS.map(function(c){ return '<option>'+c+'</option>'; }).join('')+'</select>' : ''), function(s){
-        var v = num(s.querySelector('#mV').value); if (!v) { toast('Coloque o valor'); return false; }
-        var x = {id:uid(), n: s.querySelector('#mN').value.trim() || (g?'Gasto':'Entrada'), v:v}; if (g) x.c = s.querySelector('#mC').value;
-        mes()[tipo].push(x);
-      });
-    },
-    addConta: function(){
-      sheet('<h2>Nova conta</h2><input type="text" id="cN" placeholder="Ex.: Luz, Escola, Dízimo" aria-label="Conta"><div class="row"><input type="text" inputmode="decimal" id="cV" placeholder="Valor em R$" aria-label="Valor"><input type="number" id="cD" min="1" max="31" placeholder="Dia" aria-label="Dia do vencimento" style="max-width:90px"></div>', function(s){
-        var v = num(s.querySelector('#cV').value), n = s.querySelector('#cN').value.trim(); if (!n || !v) { toast('Coloque o nome e o valor'); return false; }
-        mes().contas.push({id:uid(), n:n, v:v, venc: s.querySelector('#cD').value, pago:false});
-      });
-    },
-    editOrc: function(){
-      sheet('<h2>Limite por área</h2><p class="hint">Quanto você quer gastar no mês em cada área.</p>' + CATS.map(function(c,i){ return '<label class="hint" for="o'+i+'"><b>'+c+'</b></label><input type="text" inputmode="decimal" id="o'+i+'" value="'+(st.fin.orc[c]||'')+'">'; }).join(''), function(s){
-        CATS.forEach(function(c,i){ var v = num(s.querySelector('#o'+i).value); if (v) st.fin.orc[c] = v; else delete st.fin.orc[c]; });
-      });
-    },
-    addMeta: function(){
-      sheet('<h2>Nova meta</h2><input type="text" id="gN" placeholder="Ex.: Viagem em família" aria-label="Meta"><input type="text" inputmode="decimal" id="gV" placeholder="Quanto quer juntar (R$)" aria-label="Valor da meta">', function(s){
-        var v = num(s.querySelector('#gV').value), n = s.querySelector('#gN').value.trim(); if (!n || !v) { toast('Coloque o nome e o valor'); return false; }
-        st.fin.metas.push({id:uid(), n:n, alvo:v, a:0});
-      });
-    },
-    guardar: function(el){
-      var g = st.fin.metas.filter(function(x){ return x.id === el.dataset.id; })[0];
-      sheet('<h2>Guardar para '+esc(g.n)+'</h2><input type="text" inputmode="decimal" id="gA" placeholder="Valor em R$" aria-label="Valor">', function(s){ var v = num(s.querySelector('#gA').value); if (!v) return false; g.a += v; toast('Guardado! 🙌'); });
     },
   };
   document.addEventListener('click', function(e){

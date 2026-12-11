@@ -120,12 +120,8 @@ textarea{min-height:74px;resize:vertical}
 .li span{min-width:0;overflow-wrap:anywhere}
 .li b{white-space:nowrap;font-variant-numeric:tabular-nums}
 .x{background:none;border:0;color:var(--muted);font-size:18px;padding:0 4px;line-height:1}
-.paid{color:var(--sage-ink);font-size:11px;font-weight:800}
 
-/* finanças */
-.money{background:var(--azul);color:var(--on-azul)}
-.money .big{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
-.money .row{justify-content:space-between;font-size:13px;opacity:.9}
+/* barras de progresso */
 .prog{height:8px;background:var(--ceu);border-radius:6px;overflow:hidden}
 .prog i{display:block;height:100%;background:var(--azul2);border-radius:6px}
 .prog.over i{background:var(--danger)}
@@ -196,7 +192,7 @@ textarea{min-height:74px;resize:vertical}
 @media (min-width: 900px){
   .wrap{max-width:1040px;padding-bottom:120px}
   #main.grade{display:grid!important;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
-  #main.grade > .hd, #main.grade > .demo, #main.grade > .verse, #main.grade > .subtabs, #main.grade > .row, #main.grade > .money{grid-column:1 / -1}
+  #main.grade > .hd, #main.grade > .demo, #main.grade > .verse, #main.grade > .subtabs, #main.grade > .row{grid-column:1 / -1}
   #main:not(.grade){max-width:620px;margin:0 auto;width:100%}
   .hd h1{font-size:34px}
   .tabbar nav{max-width:1040px;-webkit-mask-image:none;mask-image:none;overflow:visible}
