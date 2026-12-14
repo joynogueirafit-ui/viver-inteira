@@ -212,46 +212,58 @@
     var idx = ini ? diffDays(ini, T) : -1;
     return {s:s, ini:ini, idx:idx, ativo: ini && idx >= 0 && idx < x.dias, feitos: Object.keys(s.f||{}).length};
   }
-  // ---------- novenas ----------
+  // ---------- novenas e tríduos ----------
+  function pascoa(y){ // domingo de Páscoa (algoritmo de Meeus/Butcher)
+    var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451);
+    return new Date(y, Math.floor((h+l-7*m+114)/31)-1, ((h+l-7*m+114)%31)+1);
+  }
+  function novDatas(n, y){
+    if (n.pascoa != null) { var p = pascoa(y); return {ini:addDays(p, n.pascoa), festa:addDays(p, n.festaPascoa)}; }
+    return {ini:parse(y+'-'+n.inicio), festa:parse(y+'-'+n.festa)};
+  }
   function novenaInfo(n){
-    var y = T.getFullYear(), ini = parse(y+'-'+n.inicio);
-    if (diffDays(ini, T) > 8) ini = parse((y+1)+'-'+n.inicio);
-    var idx = diffDays(ini, T);
-    var k = n.id + ini.getFullYear(), s = (st.novenas || {})[k] || {};
-    return {ini:ini, idx:idx, ativa: idx >= 0 && idx <= 8, key:k, f: s.f || {}, festa: parse(ini.getFullYear()+'-'+n.festa)};
+    var N = n.dias.length, y = T.getFullYear(), d = novDatas(n, y);
+    if (diffDays(d.ini, T) > N-1) d = novDatas(n, y+1);
+    var idx = diffDays(d.ini, T);
+    var k = n.id + d.ini.getFullYear(), s = (st.novenas || {})[k] || {};
+    return {ini:d.ini, fim:addDays(d.ini, N-1), N:N, tipo:n.tipo === 'triduo' ? 'Tríduo' : 'Novena', idx:idx, ativa: idx >= 0 && idx <= N-1, key:k, f: s.f || {}, festa:d.festa};
   }
   function ddmm(d){ return pad(d.getDate())+'/'+pad(d.getMonth()+1); }
+  function novLista(){ return (window.NOVENAS || []).map(function(n){ return {n:n, i:novenaInfo(n)}; }).sort(function(a,b){ return a.i.ini - b.i.ini; }); }
   function novenaCard(){
-    var ns = (window.NOVENAS || []).map(function(n){ return {n:n, i:novenaInfo(n)}; }).sort(function(a,b){ return a.i.ini - b.i.ini; });
+    var ns = novLista();
     if (!ns.length) return '';
-    var at = ns.filter(function(x){ return x.i.ativa; })[0], h = '<section class="card"><h2>🌹 Novena <em>'+(at ? 'dia '+(at.i.idx+1)+' de 9' : 'próxima')+'</em></h2>';
-    if (at) h += '<p style="margin:0;font-weight:700;color:var(--azul)">'+esc(at.n.nome)+'</p><p class="hint">'+esc(at.n.dias[at.i.idx])+'</p>'
-      + chk(at.i.f[at.i.idx], 'novenaDia', at.n.id+'|'+at.i.idx, 'Rezei a novena hoje') + '<button class="link" data-a="abrirNovena" data-id="'+at.n.id+'">Rezar agora ›</button>';
-    else { var nx = ns.filter(function(x){ return x.i.idx < 0; })[0]; h += '<p style="margin:0;font-weight:700;color:var(--azul)">'+esc(nx.n.nome)+'</p><p class="hint">Começa em '+ddmm(nx.i.ini)+'. No dia, ela aparece aqui.</p>'; }
-    return h + '<button class="link" data-a="go" data-v="novenas">Ver todas as novenas</button></section>';
+    var at = ns.filter(function(x){ return x.i.ativa; });
+    if (!at.length) { var nx = ns.filter(function(x){ return x.i.idx < 0; })[0];
+      return '<section class="card"><h2>🌹 '+nx.i.tipo+' <em>próxim'+(nx.i.tipo === 'Tríduo' ? 'o' : 'a')+'</em></h2><p style="margin:0;font-weight:700;color:var(--azul)">'+esc(nx.n.nome)+'</p><p class="hint">Começa em '+ddmm(nx.i.ini)+'. No dia, '+(nx.i.tipo === 'Tríduo' ? 'ele' : 'ela')+' aparece aqui.</p><button class="link" data-a="go" data-v="novenas">Ver todas as novenas</button></section>'; }
+    return at.map(function(x, j){
+      return '<section class="card"><h2>🌹 '+x.i.tipo+' <em>dia '+(x.i.idx+1)+' de '+x.i.N+'</em></h2><p style="margin:0;font-weight:700;color:var(--azul)">'+esc(x.n.nome)+'</p><p class="hint">'+esc(x.n.dias[x.i.idx])+'</p>'
+        + chk(x.i.f[x.i.idx], 'novenaDia', x.n.id+'|'+x.i.idx, 'Rezei '+(x.i.tipo === 'Tríduo' ? 'o tríduo' : 'a novena')+' hoje') + '<button class="link" data-a="abrirNovena" data-id="'+x.n.id+'">Rezar agora ›</button>'
+        + (j === at.length-1 ? '<button class="link" data-a="go" data-v="novenas">Ver todas as novenas</button>' : '') + '</section>';
+    }).join('');
   }
   R.novenas = function(){
     if (view.novena) return R.novena();
-    var ns = (window.NOVENAS || []).map(function(n){ return {n:n, i:novenaInfo(n)}; }).sort(function(a,b){ return a.i.ini - b.i.ini; });
-    return '<button class="link" data-a="go" data-v="fe">‹ Vida de fé</button>' + head('Rezando com a Igreja', 'Novenas', '🌹')
-      + ns.map(function(x){
-        var pl = x.i.ativa ? 'Hoje · dia '+(x.i.idx+1)+' de 9' : ddmm(x.i.ini)+' a '+ddmm(addDays(x.i.ini, 8));
+    return '<button class="link" data-a="go" data-v="fe">‹ Vida de fé</button>' + head('Rezando com a Igreja', 'Novenas e tríduos', '🌹')
+      + novLista().map(function(x){
+        var pl = x.i.ativa ? 'Hoje · dia '+(x.i.idx+1)+' de '+x.i.N : ddmm(x.i.ini)+' a '+ddmm(x.i.fim);
         var feitos = Object.keys(x.i.f).length;
-        return '<button class="ch '+(x.n.cor||'c-natal')+'" data-a="abrirNovena" data-id="'+x.n.id+'"><span class="pl">'+pl+'</span><h3>'+esc(x.n.nome)+'</h3><p>Festa em '+ddmm(x.i.festa)+(feitos ? ' · '+feitos+' de 9 dias rezados' : '')+'</p></button>';
+        return '<button class="ch '+(x.n.cor||'c-natal')+'" data-a="abrirNovena" data-id="'+x.n.id+'"><span class="pl">'+pl+'</span><h3>'+esc(x.n.nome)+'</h3><p>'+(x.n.festaTxt || 'Festa')+' em '+ddmm(x.i.festa)+(feitos ? ' · '+feitos+' de '+x.i.N+' dias rezados' : '')+'</p></button>';
       }).join('');
   };
   R.novena = function(){
     var n = (window.NOVENAS || []).filter(function(x){ return x.id === view.novena; })[0], i = novenaInfo(n);
-    var dia = i.ativa ? i.idx : (view.novenaDia || 0);
-    var h = '<button class="link" data-a="fecharNovena">‹ Novenas</button><div class="ch '+(n.cor||'c-natal')+'"><span class="pl">'+ddmm(i.ini)+' a '+ddmm(addDays(i.ini,8))+'</span><h3>'+esc(n.nome)+'</h3><p>Festa em '+ddmm(i.festa)+'</p></div>';
-    var mapa = ''; for (var k=0;k<9;k++) mapa += '<button class="tag'+(i.f[k]?'':' soft')+'" data-a="novenaVer" data-v="'+k+'" style="min-width:40px'+(k===dia?';outline:2px solid var(--azul2)':'')+'">'+(i.f[k]?'✓':k+1)+'</button>';
-    h += '<section class="card"><h2>Dia '+(dia+1)+' de 9'+(i.ativa && dia === i.idx ? ' <em>hoje</em>' : '')+'</h2>'
+    var dia = i.ativa ? i.idx : Math.min(view.novenaDia || 0, i.N-1);
+    var h = '<button class="link" data-a="fecharNovena">‹ Novenas e tríduos</button><div class="ch '+(n.cor||'c-natal')+'"><span class="pl">'+i.tipo+' · '+ddmm(i.ini)+' a '+ddmm(i.fim)+'</span><h3>'+esc(n.nome)+'</h3><p>'+(n.festaTxt || 'Festa')+' em '+ddmm(i.festa)+'</p></div>';
+    var mapa = ''; for (var k=0;k<i.N;k++) mapa += '<button class="tag'+(i.f[k]?'':' soft')+'" data-a="novenaVer" data-v="'+k+'" style="min-width:40px'+(k===dia?';outline:2px solid var(--azul2)':'')+'">'+(i.f[k]?'✓':k+1)+'</button>';
+    h += '<section class="card"><h2>Dia '+(dia+1)+' de '+i.N+(i.ativa && dia === i.idx ? ' <em>hoje</em>' : '')+'</h2>'
       + '<p style="margin:0;font-family:var(--read);font-size:18px;color:var(--azul)">'+esc(n.dias[dia])+'</p>'
+      + (n.nota ? '<p class="hint">'+esc(n.nota)+'</p>' : '')
       + '<p class="lbl">1. Sinal da cruz e intenção</p><p class="hint">Em nome do Pai, do Filho e do Espírito Santo. Coloque diante de Deus o seu pedido.</p>'
-      + '<p class="lbl">2. Oração da novena</p><p class="evtxt">'+esc(n.oracao)+'</p>'
-      + '<p class="lbl">3. Orações finais</p><p class="hint">Reze 1 Pai-Nosso, 1 Ave-Maria e 1 Glória ao Pai.</p>'
+      + '<p class="lbl">2. Oração '+(i.tipo === 'Tríduo' ? 'do tríduo' : 'da novena')+'</p><p class="evtxt">'+esc(n.oracao)+'</p>'
+      + '<p class="lbl">3. Orações finais</p><p class="hint">'+(n.finais || 'Reze 1 Pai-Nosso, 1 Ave-Maria e 1 Glória ao Pai.')+'</p>'
       + chk(i.f[dia], 'novenaDia', n.id+'|'+dia, 'Rezei o dia '+(dia+1)) + '</section>'
-      + '<section class="card"><h2>Os 9 dias</h2><div class="tags">'+mapa+'</div></section>';
+      + '<section class="card"><h2>Os '+i.N+' dias</h2><div class="tags">'+mapa+'</div></section>';
     return h;
   };
 
@@ -410,7 +422,7 @@
     novenaDia: function(el){
       var p = el.dataset.id.split('|'), n = (window.NOVENAS||[]).filter(function(x){ return x.id === p[0]; })[0], i = novenaInfo(n);
       st.novenas = st.novenas || {}; var s = st.novenas[i.key] = st.novenas[i.key] || {f:{}};
-      if (s.f[p[1]]) delete s.f[p[1]]; else { s.f[p[1]] = true; toast(Object.keys(s.f).length === 9 ? 'Novena completa! 🌹' : 'Amém 🙏'); }
+      if (s.f[p[1]]) delete s.f[p[1]]; else { s.f[p[1]] = true; toast(Object.keys(s.f).length === n.dias.length ? (n.tipo === 'triduo' ? 'Tríduo completo! 🌹' : 'Novena completa! 🌹') : 'Amém 🙏'); }
     },
     abrirDesafio: function(el){ view.desafio = el.dataset.id; },
     voltarDesafios: function(){ view.desafio = null; },
