@@ -244,7 +244,7 @@
   }
   R.novenas = function(){
     if (view.novena) return R.novena();
-    return '<button class="link" data-a="go" data-v="fe">‹ Vida de fé</button>' + head('Rezando com a Igreja', 'Novenas e tríduos', '🌹')
+    return head('Rezando com a Igreja', 'Novenas e tríduos', '🌹')
       + novLista().map(function(x){
         var pl = x.i.ativa ? 'Hoje · dia '+(x.i.idx+1)+' de '+x.i.N : ddmm(x.i.ini)+' a '+ddmm(x.i.fim);
         var feitos = Object.keys(x.i.f).length;
@@ -354,7 +354,7 @@
   function tonsPicker(){ return '<div class="tons" role="group" aria-label="Cor das mãos">'+TONS.map(function(t,i){ return '<button type="button" data-a="tom" data-v="'+i+'" aria-pressed="'+((st.tom||'')===t)+'" aria-label="Tom '+(i+1)+'">&#x1F64F;'+t+'</button>'; }).join('')+'</div>'; }
 
   // ---------- desenhar ----------
-  var TABS = [['hoje','☀️','Hoje'],['fe','🙏','Fé'],['corpo','💪','Corpo'],['casa','🏡','Casa'],['mais','☰','Mais']];
+  var TABS = [['hoje','☀️','Hoje'],['fe','🙏','Fé'],['novenas','🌹','Novenas'],['corpo','💪','Corpo'],['casa','🏡','Casa'],['mais','☰','Mais']];
   var MAIS = ['mais','meudia','ajustes','instalar'];
   function render(){
     var t = view.tela, html;
@@ -368,7 +368,7 @@
     $('tabbar').hidden = !st.onboard;
     document.querySelectorAll('#tabbar a').forEach(function(a){
       var v = a.getAttribute('href').slice(1);
-      if (v === t || (v === 'mais' && MAIS.indexOf(t) >= 0) || (v === 'fe' && t === 'novenas')) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current');
+      if (v === t || (v === 'mais' && MAIS.indexOf(t) >= 0)) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current');
     });
     window.scrollTo(0, same ? sy : 0);
     var cur = document.querySelector('#tabbar a[aria-current]'), nav = document.querySelector('#tabbar nav');
